@@ -210,7 +210,11 @@ function show_menu() {
 function prepare_nas_folders() {
     log_info "--- Preparing NAS Media/Download Folders ---"
     log_prompt "This will create media and download directories on the NAS and set their permissions."
-    read -p "Do you want to continue? [y/N]: " confirm
+    if [[ "$UNATTENDED" -eq 1 ]]; then
+        confirm="y"
+    else
+        read -p "Do you want to continue? [y/N]: " confirm
+    fi
     if [[ ! "$confirm" =~ ^[yY]$ ]]; then
         log_warn "Skipping NAS folder preparation."
         return
@@ -269,7 +273,11 @@ function prepare_nas_folders() {
 #######################################
 function install_stack() {
   # --- Offer to restore first ---
-  read -p "Do you want to restore an existing configuration instead of a fresh installation? [y/N]: " confirm_restore
+  if [[ "$UNATTENDED" -eq 1 ]]; then
+      confirm_restore="n"
+  else
+      read -p "Do you want to restore an existing configuration instead of a fresh installation? [y/N]: " confirm_restore
+  fi
   if [[ "$confirm_restore" =~ ^[yY]$ ]]; then
       log_info "Switching to restore process..."
       restore_configs
@@ -312,7 +320,9 @@ function install_stack() {
       echo -e "${C_CYAN}${ENV_SOURCE_PATH}${C_RESET}"
       echo -e "${C_YELLOW}with your correct settings (TZ, PUID, PGID) before the stack will work properly!${C_RESET}"
       echo -e "${C_RED}=====================================================${C_RESET}\n"
-      read -p "Press Enter to continue, or CTRL+C to exit and edit the file now."
+      if [[ "$UNATTENDED" -eq 0 ]]; then
+        read -p "Press Enter to continue, or CTRL+C to exit and edit the file now."
+      fi
     else
       log_error "No master .env file found and no .env or .env.template in repository."
       log_error "Please create a .env file at $ENV_SOURCE_PATH and run again."
@@ -345,20 +355,32 @@ function uninstall_stack() {
   fi
 
   # --- Offer to back up first ---
-  read -p "Do you want to back up your current configuration before uninstalling? (Recommended) [y/N]: " confirm_backup
+  if [[ "$UNATTENDED" -eq 1 ]]; then
+    confirm_backup="y"
+  else
+    read -p "Do you want to back up your current configuration before uninstalling? (Recommended) [y/N]: " confirm_backup
+  fi
   if [[ "$confirm_backup" =~ ^[yY]$ ]]; then
     backup_configs
   fi
 
   log_prompt "This will stop and remove all containers defined in the compose file."
-  read -p "Are you sure you want to continue with uninstallation? [y/N]: " confirm
+  if [[ "$UNATTENDED" -eq 1 ]]; then
+    confirm="y"
+  else
+    read -p "Are you sure you want to continue with uninstallation? [y/N]: " confirm
+  fi
   if [[ ! "$confirm" =~ ^[yY]$ ]]; then
     log_info "Aborting."
     return
   fi
 
   log_warn "This will NOT touch your media libraries (movies/TV shows) on the NAS."
-  read -p "Do you also want to remove all associated volumes (DELETES LOCAL APP CONFIGS)? [y/N]: " confirm_volumes
+  if [[ "$UNATTENDED" -eq 1 ]]; then
+    confirm_volumes="y"
+  else
+    read -p "Do you also want to remove all associated volumes (DELETES LOCAL APP CONFIGS)? [y/N]: " confirm_volumes
+  fi
 
   (
     cd "$STACK_DIR"
@@ -495,19 +517,28 @@ function restore_configs() {
 
     log_prompt "Available backups (newest first):"
     local backup_file
-    select backup_file in "${sorted_backups[@]}"; do
-        if [[ -n "$backup_file" ]]; then
-            break
-        else
-            log_warn "Invalid selection. Please try again."
-        fi
-    done
+    if [[ "$UNATTENDED" -eq 1 ]]; then
+        backup_file="${sorted_backups[0]}"
+        log_info "Unattended mode: automatically selecting newest backup $backup_file"
+    else
+        select backup_file in "${sorted_backups[@]}"; do
+            if [[ -n "$backup_file" ]]; then
+                break
+            else
+                log_warn "Invalid selection. Please try again."
+            fi
+        done
+    fi
 
     echo ""
     log_warn "!!! WARNING !!!"
     log_warn "This will STOP your current stack and OVERWRITE all current LOCAL configuration volumes"
     log_warn "with the contents of: ${C_YELLOW}$backup_file${C_RESET}"
-    read -p "This is a destructive action. Are you absolutely sure? [y/N]: " confirm
+    if [[ "$UNATTENDED" -eq 1 ]]; then
+        confirm="y"
+    else
+        read -p "This is a destructive action. Are you absolutely sure? [y/N]: " confirm
+    fi
     if [[ ! "$confirm" =~ ^[yY]$ ]]; then
         log_info "Aborting."
         return
@@ -551,7 +582,11 @@ function restore_configs() {
     fi
 
     log_info "--- Restore Complete ---"
-    read -p "Do you want to start the stack now? [y/N]: " start_now
+    if [[ "$UNATTENDED" -eq 1 ]]; then
+        start_now="y"
+    else
+        read -p "Do you want to start the stack now? [y/N]: " start_now
+    fi
     if [[ "$start_now" =~ ^[yY]$ ]]; then
         install_stack
     else
@@ -573,7 +608,11 @@ function prune_docker() {
   log_warn "!!! WARNING !!!"
   log_warn "This will remove all stopped containers, unused networks, dangling images,"
   log_warn "and the build cache. This can free up a lot of space but is irreversible."
-  read -p "Are you sure you want to prune the Docker system? [y/N]: " confirm
+  if [[ "$UNATTENDED" -eq 1 ]]; then
+    confirm="y"
+  else
+    read -p "Are you sure you want to prune the Docker system? [y/N]: " confirm
+  fi
   if [[ ! "$confirm" =~ ^[yY]$ ]]; then
     log_info "Aborting."
     return
@@ -588,7 +627,11 @@ function destroy_config_folders() {
     log_warn "This is a highly destructive and IRREVERSIBLE action."
     log_warn "This will permanently delete ALL LOCAL DOCKER VOLUMES associated with this stack."
     echo ""
-    read -p "To confirm, type the word 'DESTROY' and press Enter: " confirm_destroy
+    if [[ "$UNATTENDED" -eq 1 ]]; then
+        confirm_destroy="DESTROY"
+    else
+        read -p "To confirm, type the word 'DESTROY' and press Enter: " confirm_destroy
+    fi
 
     if [[ "$confirm_destroy" != "DESTROY" ]]; then
         log_info "Confirmation failed. Aborting."
@@ -603,7 +646,32 @@ function destroy_config_folders() {
 
 
 # --- Main Script Logic ---
+UNATTENDED=0
+COMMAND=""
+
+function parse_args() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      -y|--unattended)
+        UNATTENDED=1
+        shift
+        ;;
+      install|uninstall|reload|backup|restore|logs|prune|destroy)
+        COMMAND="$1"
+        shift
+        ;;
+      *)
+        log_error "Unknown option or command: $1"
+        echo "Usage: $0 [-y|--unattended] [install|uninstall|reload|backup|restore|logs|prune|destroy]"
+        return 1
+        ;;
+    esac
+  done
+}
+
 function main() {
+  parse_args "$@" || return 1
+
   # Root check for operations that require it
   if [[ $EUID -ne 0 ]]; then
     log_warn "This script has functions that require root privileges."
@@ -617,6 +685,20 @@ function main() {
   echo $$ > "$LOCK_FILE"
 
   check_dependencies
+
+  if [[ -n "$COMMAND" ]]; then
+    case "$COMMAND" in
+      install) install_stack ;;
+      uninstall) uninstall_stack ;;
+      reload) reload_stack ;;
+      backup) backup_configs ;;
+      restore) restore_configs ;;
+      logs) view_logs ;;
+      prune) prune_docker ;;
+      destroy) destroy_config_folders ;;
+    esac
+    return 0
+  fi
 
   while true; do
     show_menu

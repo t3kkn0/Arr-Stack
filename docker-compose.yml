@@ -5,7 +5,7 @@ x-nfs-volume-opts: &nfs-volume-opts
   driver: local
   driver_opts:
     type: nfs
-    o: "addr=10.20.10.27,rw,hard,noatime,nfsvers=3"
+    o: "addr=${NAS_IP},rw,hard,noatime,nfsvers=3"
     device: ":/path/to/be/overridden"
     
 services:
@@ -37,7 +37,7 @@ services:
       - SERVER_COUNTRIES=Netherlands
       - OPENVPN_USER=${OPENVPN_USER}
       - OPENVPN_PASSWORD=${OPENVPN_PASSWORD}
-      - FIREWALL_OUTBOUND_SUBNETS=192.168.1.0/24,10.20.10.27/32
+      - FIREWALL_OUTBOUND_SUBNETS=192.168.1.0/24,${NAS_IP}/32
     restart: unless-stopped
 
   # ███╗   ██╗███████╗██████╗  ██████╗ ███████╗████████╗
@@ -203,25 +203,25 @@ volumes:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=10.20.10.27,rw,hard,noatime,nfsvers=3"
+      o: "addr=${NAS_IP},rw,hard,noatime,nfsvers=3"
       device: ":/volume1/DATA/Downloads"
   sonarr_tvshows:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=10.20.10.27,rw,hard,noatime,nfsvers=3"
+      o: "addr=${NAS_IP},rw,hard,noatime,nfsvers=3"
       device: ":/volume1/MEDIA/tvshows"
   sonarr_anime_anime:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=10.20.10.27,rw,hard,noatime,nfsvers=3"
+      o: "addr=${NAS_IP},rw,hard,noatime,nfsvers=3"
       device: ":/volume1/MEDIA/anime"
   radarr_movies:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=10.20.10.27,rw,hard,noatime,nfsvers=3"
+      o: "addr=${NAS_IP},rw,hard,noatime,nfsvers=3"
       device: ":/volume1/MEDIA/movies"
 
   # --- Backup Volumes (On NAS via NFS) ---
@@ -229,25 +229,25 @@ volumes:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=10.20.10.27,rw,hard,noatime,nfsvers=3"
+      o: "addr=${NAS_IP},rw,hard,noatime,nfsvers=3"
       device: ":/volume1/DOCKER/Arr-Stack/Prowlarr/backup"
   sonarr_backup:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=10.20.10.27,rw,hard,noatime,nfsvers=3"
+      o: "addr=${NAS_IP},rw,hard,noatime,nfsvers=3"
       device: ":/volume1/DOCKER/Arr-Stack/Sonarr/backup"
   sonarr_anime_backup:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=10.20.10.27,rw,hard,noatime,nfsvers=3"
+      o: "addr=${NAS_IP},rw,hard,noatime,nfsvers=3"
       device: ":/volume1/DOCKER/Arr-Stack/Sonarr-Anime/backup"
   radarr_backup:
     driver: local
     driver_opts:
       type: nfs
-      o: "addr=10.20.10.27,rw,hard,noatime,nfsvers=3"
+      o: "addr=${NAS_IP},rw,hard,noatime,nfsvers=3"
       device: ":/volume1/DOCKER/Arr-Stack/Radarr/backup"
 
   # --- Application Config Volumes (On Local VM) ---
